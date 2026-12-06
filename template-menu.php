@@ -1,12 +1,14 @@
 <?php
+/**
+ * Template Name: Menu
+ *
+ * @package Awesome_Food_Delivery
+ */
 
-/*
-Template Name: Menu
-*/
+get_header();
+?>
 
-get_header();?>
+<?php echo do_shortcode( '[fd_food_items]' ); ?>
 
-<?php echo do_shortcode('[fd_food_items]'); ?>
-
-
-<?php get_footer();?>
+<?php
+get_footer();

@@ -1,64 +1,92 @@
 <?php
+/**
+ * Categories Sub-Tabs Navigation & Routing
+ *
+ * @package Awesome_Food_Delivery
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
 /*-----------------------------------------
 # Categories Tab Main - FIXED
 -----------------------------------------*/
 function fd_category_tab() {
-    wp_enqueue_media(); // Media uploader
+	if ( ! current_user_can( 'manage_options' ) ) {
+		wp_die( esc_html__( 'You do not have sufficient permissions to access this page.', 'awesome-food-delivery' ) );
+	}
 
-    // Define sub-tabs
-    $sub_tabs = [
-        'add'  => 'Add Category',
-        'all'  => 'All Categories',
-        'view' => 'View Category'
-    ];
+	wp_enqueue_media(); // Media uploader.
 
-    // Determine active sub-tab
-    $active_sub = $_GET['sub'] ?? 'all'; // Default to 'all' to see the list first
-    $current_page = 'awesome_food_delivery'; 
+	// Define sub-tabs.
+	$sub_tabs = array(
+		'add'  => __( 'Add Category', 'awesome-food-delivery' ),
+		'all'  => __( 'All Categories', 'awesome-food-delivery' ),
+		'view' => __( 'View Category', 'awesome-food-delivery' ),
+	);
 
-    echo '<h2 class="nav-tab-wrapper">';
-    foreach ($sub_tabs as $key => $label) {
-        // Skip 'view' tab in main nav bar (accessed via buttons only)
-        if ($key === 'view') continue;
+	// Determine active sub-tab.
+	$active_sub   = isset( $_GET['sub'] ) ? sanitize_key( wp_unslash( $_GET['sub'] ) ) : 'all';
+	$current_page = 'awesome_food_delivery';
 
-        $url = add_query_arg([
-            'page' => $current_page,
-            'tab'  => 'categories',
-            'sub'  => $key
-        ], admin_url('admin.php'));
+	echo '<h2 class="nav-tab-wrapper">';
+	foreach ( $sub_tabs as $key => $label ) {
+		// Skip 'view' tab in main nav bar (accessed via buttons only).
+		if ( 'view' === $key ) {
+			continue;
+		}
 
-        echo '<a class="nav-tab' . ($active_sub === $key ? ' nav-tab-active' : '') . '" href="' . esc_url($url) . '">' . esc_html($label) . '</a>';
-    }
-    echo '</h2><div style="margin-top:20px;">';
+		$url = add_query_arg(
+			array(
+				'page' => $current_page,
+				'tab'  => 'categories',
+				'sub'  => $key,
+			),
+			admin_url( 'admin.php' )
+		);
 
-    // Switch content based on sub-tab
-    switch ($active_sub) {
-        case 'add':
-            // Check if we are editing or adding
-            $edit_id = intval($_GET['edit'] ?? 0);
-            fd_category_add_edit($edit_id);
-            break;
+		$active_class = ( $active_sub === $key ) ? ' nav-tab-active' : '';
+		echo '<a class="nav-tab' . esc_attr( $active_class ) . '" href="' . esc_url( $url ) . '">' . esc_html( $label ) . '</a>';
+	}
+	echo '</h2><div style="margin-top:20px;">';
 
-        case 'all':
-            fd_category_list();
-            break;
+	// Switch content based on sub-tab.
+	switch ( $active_sub ) {
+		case 'add':
+			// Check if we are editing or adding.
+			$edit_id = isset( $_GET['edit'] ) ? intval( $_GET['edit'] ) : 0;
+			if ( function_exists( 'fd_category_add_edit' ) ) {
+				fd_category_add_edit( $edit_id );
+			}
+			break;
 
-        case 'view':
-            // FIX: Changed 'item' to 'view' to match your button URL: &view=4
-            $cat_id = intval($_GET['view'] ?? 0); 
-            
-            if ($cat_id > 0) {
-                fd_category_view($cat_id);
-            } else {
-                echo '<div class="notice notice-error"><p>Invalid Category ID.</p></div>';
-                fd_category_list();
-            }
-            break;
+		case 'all':
+			if ( function_exists( 'fd_category_list' ) ) {
+				fd_category_list();
+			}
+			break;
 
-        default:
-            fd_category_list();
-            break;
-    }
+		case 'view':
+			// Match button URL: &view=4.
+			$cat_id = isset( $_GET['view'] ) ? intval( $_GET['view'] ) : 0;
 
-    echo '</div>';
+			if ( $cat_id > 0 && function_exists( 'fd_category_view' ) ) {
+				fd_category_view( $cat_id );
+			} else {
+				echo '<div class="notice notice-error"><p>' . esc_html__( 'Invalid Category ID.', 'awesome-food-delivery' ) . '</p></div>';
+				if ( function_exists( 'fd_category_list' ) ) {
+					fd_category_list();
+				}
+			}
+			break;
+
+		default:
+			if ( function_exists( 'fd_category_list' ) ) {
+				fd_category_list();
+			}
+			break;
+	}
+
+	echo '</div>';
 }
